@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도촌초 테트리스</title>
+    <meta name="description" content="도촌초등학교 6학년 학생들을 위한 프리미엄 테트리스 게임">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>도촌초 테트리스</h1>
+        </header>
+
+        <main class="game-container">
+            <div class="game-board-wrapper">
+                <canvas id="tetris" width="360" height="600"></canvas>
+                <div class="game-overlay" id="game-overlay">
+                    <div class="overlay-content" id="start-screen">
+                        <h2 id="overlay-title">Press Start</h2>
+                        <button id="start-btn" class="btn-primary">게임 시작</button>
+                    </div>
+                    <div class="overlay-content hidden" id="game-over-screen">
+                        <h2>Game Over</h2>
+                        <p class="final-score">Score: <span id="final-score-value">0</span></p>
+                        <div class="input-group">
+                            <input type="text" id="player-name" placeholder="이름을 입력하세요" maxlength="10">
+                            <button id="save-score-btn" class="btn-primary">저장</button>
+                        </div>
+                        <div class="leaderboard-container">
+                            <h3><span id="admin-trigger" class="admin-trigger" title="관리자 진입">🏆</span> 명예의 전당 🏆</h3>
+                            <ul id="leaderboard-list">
+                                <!-- Scores will be loaded here -->
+                            </ul>
+                        </div>
+                        <button id="restart-btn" class="btn-secondary">다시 하기</button>
+                    </div>
+                </div>
+                <div class="touch-controls" id="touch-controls">
+                    <button id="btn-left" class="touch-btn" aria-label="왼쪽 이동">◀</button>
+                    <button id="btn-rotate" class="touch-btn btn-accent" aria-label="회전">↻</button>
+                    <button id="btn-right" class="touch-btn" aria-label="오른쪽 이동">▶</button>
+                    <button id="btn-down" class="touch-btn" aria-label="소프트 드롭">▼</button>
+                    <button id="btn-drop" class="touch-btn btn-drop" aria-label="하드 드롭">⤓ DROP</button>
+                </div>
+            </div>
+
+            <aside class="game-info">
+                <div class="info-panel score-panel">
+                    <h3>Score</h3>
+                    <div id="score">0</div>
+                </div>
+
+                <div class="info-panel level-panel">
+                    <h3>Level</h3>
+                    <div id="level">1</div>
+                </div>
+
+                <div class="info-panel next-piece-panel">
+                    <h3>Next</h3>
+                    <canvas id="next-piece" width="80" height="80"></canvas>
+                </div>
+
+                <div class="controls-guide">
+                    <h3>Controls</h3>
+                    <ul>
+                        <li><span>← →</span> Move</li>
+                        <li><span>↑</span> Rotate</li>
+                        <li><span>↓</span> Soft Drop</li>
+                        <li><span>Space</span> Hard Drop</li>
+                    </ul>
+                </div>
+
+                <div class="info-panel sound-panel">
+                    <h3>Sound</h3>
+                    <button id="mute-btn" class="btn-secondary" style="width: 100%;">🔊 ON</button>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Admin Authentication Modal -->
+    <div class="modal-overlay hidden" id="admin-auth-modal">
+        <div class="modal-card">
+            <h3>🔐 관리자 인증</h3>
+            <p class="modal-desc">관리자 비밀번호를 입력하세요.</p>
+            <input type="password" id="admin-password-input" placeholder="비밀번호 입력" class="modal-input" maxlength="20">
+            <div class="modal-buttons">
+                <button id="admin-login-btn" class="btn-primary">확인</button>
+                <button id="admin-cancel-btn" class="btn-secondary">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div class="modal-overlay hidden" id="admin-panel-modal">
+        <div class="modal-card modal-large">
+            <h3>⚙️ 명예의 전당 관리 (관리자 모드)</h3>
+            <p class="modal-desc">삭제할 기록의 [삭제] 버튼을 누르면 해당 데이터가 지워집니다.</p>
+            <div class="admin-leaderboard-container">
+                <ul id="admin-leaderboard-list">
+                    <!-- Admin list entries loaded here -->
+                </ul>
+            </div>
+            <div class="modal-buttons">
+                <button id="admin-close-btn" class="btn-secondary">관리자 모드 닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="sound.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
