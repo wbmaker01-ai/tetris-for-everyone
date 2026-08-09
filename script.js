@@ -1,18 +1,23 @@
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-    apiKey: "AIzaSyCdGP1JetLV_KOD_KkAZD22vNNQYw0hX-Y",
-    authDomain: "tetris-rank.firebaseapp.com",
-    projectId: "tetris-rank",
-    storageBucket: "tetris-rank.firebasestorage.app",
-    messagingSenderId: "253932718992",
-    appId: "1:253932718992:web:ab91d9e7bfcd2b030ec115",
-    measurementId: "G-XCX745GPK7",
-    databaseURL: "https://tetris-rank-default-rtdb.asia-southeast1.firebasedatabase.app",
-};
+// Local Storage Key for Leaderboard
+const LOCAL_STORAGE_KEY = 'tetris_leaderboard_scores';
 
-// Initialize Firebase (Compat)
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+function getLocalScores() {
+    try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+        console.error("Failed to load local scores:", e);
+        return [];
+    }
+}
+
+function saveLocalScores(scores) {
+    try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(scores));
+    } catch (e) {
+        console.error("Failed to save local scores:", e);
+    }
+}
 
 const canvas = document.getElementById('tetris');
 const context = canvas.getContext('2d');
@@ -454,7 +459,7 @@ function resetGame() {
     update();
 }
 
-// Firebase Logic (Compat) - Secured against XSS
+// Local Storage Leaderboard Logic
 function saveScore() {
     const nameInput = document.getElementById('player-name');
     const name = nameInput.value.trim();
@@ -464,60 +469,63 @@ function saveScore() {
         return;
     }
 
-    const scoresRef = db.ref('scores');
-    scoresRef.push({
+    const scores = getLocalScores();
+    const newEntry = {
+        id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
         name: name,
         score: score,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-    }).then(() => {
-        alert('점수가 저장되었습니다!');
-        nameInput.value = '';
-        fetchLeaderboard();
-    }).catch((error) => {
-        console.error("Error saving score: ", error);
-        alert('점수 저장에 실패했습니다.');
-    });
+        timestamp: Date.now()
+    };
+    scores.push(newEntry);
+    saveLocalScores(scores);
+
+    alert('점수가 로컬 PC에 저장되었습니다!');
+    nameInput.value = '';
+    fetchLeaderboard();
 }
 
 function fetchLeaderboard() {
-    const scoresRef = db.ref('scores');
-    scoresRef.orderByChild('score').limitToLast(200).once('value', (snapshot) => {
-        const leaderboardList = document.getElementById('leaderboard-list');
-        leaderboardList.innerHTML = '';
+    const leaderboardList = document.getElementById('leaderboard-list');
+    leaderboardList.innerHTML = '';
 
-        const scores = [];
-        snapshot.forEach((childSnapshot) => {
-            scores.push(childSnapshot.val());
-        });
+    const scores = getLocalScores();
 
-        // Firebase returns ascending order, so reverse it to get highest first
-        scores.reverse();
+    // Sort by highest score first; if equal, earlier timestamp first
+    scores.sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
 
-        const uniqueScores = [];
-        const seenNames = new Set();
+    const uniqueScores = [];
+    const seenNames = new Set();
 
-        for (const entry of scores) {
-            if (!seenNames.has(entry.name)) {
-                seenNames.add(entry.name);
-                uniqueScores.push(entry);
-                if (uniqueScores.length >= 50) break;
-            }
+    for (const entry of scores) {
+        if (!seenNames.has(entry.name)) {
+            seenNames.add(entry.name);
+            uniqueScores.push(entry);
+            if (uniqueScores.length >= 50) break;
         }
+    }
 
-        // XSS Safe DOM Construction
-        uniqueScores.forEach((entry, index) => {
-            const li = document.createElement('li');
+    if (uniqueScores.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = '등록된 점수가 없습니다.';
+        li.style.color = '#94a3b8';
+        li.style.justifyContent = 'center';
+        leaderboardList.appendChild(li);
+        return;
+    }
 
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = `${index + 1}. ${entry.name}`;
+    // XSS Safe DOM Construction
+    uniqueScores.forEach((entry, index) => {
+        const li = document.createElement('li');
 
-            const scoreSpan = document.createElement('span');
-            scoreSpan.textContent = entry.score;
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = `${index + 1}. ${entry.name}`;
 
-            li.appendChild(nameSpan);
-            li.appendChild(scoreSpan);
-            leaderboardList.appendChild(li);
-        });
+        const scoreSpan = document.createElement('span');
+        scoreSpan.textContent = entry.score;
+
+        li.appendChild(nameSpan);
+        li.appendChild(scoreSpan);
+        leaderboardList.appendChild(li);
     });
 }
 
@@ -656,71 +664,58 @@ adminPasswordInput.addEventListener('keydown', (e) => {
 });
 
 function fetchAdminLeaderboard() {
-    const scoresRef = db.ref('scores');
-    scoresRef.orderByChild('score').limitToLast(200).once('value', (snapshot) => {
-        const adminList = document.getElementById('admin-leaderboard-list');
-        adminList.innerHTML = '';
+    const adminList = document.getElementById('admin-leaderboard-list');
+    adminList.innerHTML = '';
 
-        const scores = [];
-        snapshot.forEach((childSnapshot) => {
-            scores.push({
-                key: childSnapshot.key,
-                ...childSnapshot.val()
-            });
+    const scores = getLocalScores();
+    scores.sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
+
+    if (scores.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = '등록된 점수 기록이 없습니다.';
+        li.style.color = '#94a3b8';
+        li.style.justifyContent = 'center';
+        adminList.appendChild(li);
+        return;
+    }
+
+    scores.forEach((entry, index) => {
+        const li = document.createElement('li');
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'admin-info';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = `${index + 1}. ${entry.name}`;
+
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'admin-score';
+        scoreSpan.textContent = `${entry.score}점`;
+
+        infoDiv.appendChild(nameSpan);
+        infoDiv.appendChild(scoreSpan);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn-delete';
+        deleteBtn.textContent = '삭제';
+        deleteBtn.addEventListener('click', () => {
+            if (confirm(`'${entry.name}' (${entry.score}점) 기록을 삭제하시겠습니까?`)) {
+                deleteLeaderboardItem(entry.id);
+            }
         });
 
-        scores.reverse();
-
-        if (scores.length === 0) {
-            const li = document.createElement('li');
-            li.textContent = '등록된 점수 기록이 없습니다.';
-            li.style.color = '#94a3b8';
-            li.style.justifyContent = 'center';
-            adminList.appendChild(li);
-            return;
-        }
-
-        scores.forEach((entry, index) => {
-            const li = document.createElement('li');
-
-            const infoDiv = document.createElement('div');
-            infoDiv.className = 'admin-info';
-
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = `${index + 1}. ${entry.name}`;
-
-            const scoreSpan = document.createElement('span');
-            scoreSpan.className = 'admin-score';
-            scoreSpan.textContent = `${entry.score}점`;
-
-            infoDiv.appendChild(nameSpan);
-            infoDiv.appendChild(scoreSpan);
-
-            const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'btn-delete';
-            deleteBtn.textContent = '삭제';
-            deleteBtn.addEventListener('click', () => {
-                if (confirm(`'${entry.name}' (${entry.score}점) 기록을 삭제하시겠습니까?`)) {
-                    deleteLeaderboardItem(entry.key);
-                }
-            });
-
-            li.appendChild(infoDiv);
-            li.appendChild(deleteBtn);
-            adminList.appendChild(li);
-        });
+        li.appendChild(infoDiv);
+        li.appendChild(deleteBtn);
+        adminList.appendChild(li);
     });
 }
 
-function deleteLeaderboardItem(key) {
-    db.ref('scores/' + key).remove()
-        .then(() => {
-            alert('기록이 삭제되었습니다.');
-            fetchAdminLeaderboard();
-            fetchLeaderboard();
-        })
-        .catch((error) => {
-            console.error("Error deleting record: ", error);
-            alert('기록 삭제 실패: ' + error.message);
-        });
+function deleteLeaderboardItem(id) {
+    let scores = getLocalScores();
+    scores = scores.filter(entry => entry.id !== id);
+    saveLocalScores(scores);
+
+    alert('기록이 삭제되었습니다.');
+    fetchAdminLeaderboard();
+    fetchLeaderboard();
 }

@@ -170,8 +170,15 @@ canvas#tetris {
 
 .leaderboard-container h3 {
     color: #fbbf24;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.3rem;
     font-size: 1.2rem;
+}
+
+.storage-notice {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.6rem;
+    opacity: 0.85;
 }
 
 #leaderboard-list {
